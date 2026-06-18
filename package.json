@@ -29,9 +29,10 @@
     }
   },
   "scripts": {
-    "dev": "bun run --watch src/index.ts",
-    "build": "bun build src/index.ts --outdir dist --target node --minify"
-  },
+  "dev": "bun run --watch src/index.ts",
+  "server": "bun run src/server.ts",
+  "build": "bun build src/index.ts --outdir dist --target node --minify"
+},
   "devDependencies": {
     "@types/bun": "latest"
   },
