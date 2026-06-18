@@ -1,6 +1,7 @@
 import Compiler from "./compiler";
 import Executor from "./executor";
 import Writer from "./writer";
+import Cleanup from "./cleanup";
 
 export type JudgeVerdict = "SUCCESS" | "CE" | "TLE" | "RE" | "SYSTEM_ERROR";
 
@@ -25,8 +26,13 @@ export class Runner {
     options: RunnerOptions = {},
   ): Promise<RunnerResult> {
     const language = compiler.language.toLowerCase();
+
+    let filepath = "";
+    let outputPath = "";
+
     try {
       const isEnvReady = await compiler.isEnvironmentReady();
+
       if (!isEnvReady) {
         return {
           verdict: "SYSTEM_ERROR",
@@ -37,9 +43,11 @@ export class Runner {
         };
       }
 
-      const filepath = await Writer.writeCode(code, compiler.extension);
+      filepath = await Writer.writeCode(code, compiler.extension);
 
       const compilation = await compiler.compile(filepath);
+      outputPath = compilation.outputPath;
+
       if (!compilation.success) {
         return {
           verdict: "CE",
@@ -51,7 +59,13 @@ export class Runner {
       }
 
       let executionCommand: string[] = [];
-      if (language === "python" || language === "js" || language === "ts" || language === "java") {
+
+      if (
+        language === "python" ||
+        language === "js" ||
+        language === "ts" ||
+        language === "java"
+      ) {
         executionCommand = [compiler.path, compilation.outputPath];
       } else {
         executionCommand = [compilation.outputPath];
@@ -64,6 +78,7 @@ export class Runner {
       });
 
       let verdict: JudgeVerdict = "SUCCESS";
+
       if (execution.exitCode === null) {
         verdict = "TLE";
       } else if (!execution.success) {
@@ -85,8 +100,19 @@ export class Runner {
         exitCode: -1,
         executionTimeMs: 0,
       };
+    } finally {
+      console.log("CLEANUP BLOCK REACHED");
+
+      if (filepath) {
+        console.log("Removing source:", filepath);
+        await Cleanup.remove(filepath);
+      }
+
+      if (outputPath && outputPath !== filepath) {
+        console.log("Removing output:", outputPath);
+        await Cleanup.remove(outputPath);
+      }
     }
   }
 }
-
 export default Runner;

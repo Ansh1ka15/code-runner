@@ -17,11 +17,15 @@ serve({
     // Run code
     if (req.method === "POST" && url.pathname === "/run") {
       try {
-        const body = await req.json();
+        const body = (await req.json()) as {
+  language: string;
+  code: string;
+  stdin?: string;
+};
 
-        const language = body.language;
-        const code = body.code;
-        const stdin = body.stdin ?? "";
+const language = body.language;
+const code = body.code;
+const stdin = body.stdin ?? "";
 
         if (!language || !code) {
           return Response.json(
